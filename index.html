@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Journal 2026-2028</title>
+<meta name="theme-color" content="#161616">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Journal">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root {
+    --cover: #161616;
+    --cover-dark: #000000;
+    --gold: #C9A96A;
+    --paper: #FBF6EA;
+    --paper-2: #F5EFDF;
+    --ink: #3B3630;
+    --faded: #98907C;
+    --rule: rgba(90, 70, 50, 0.14);
+    --line-h: 30px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: #2B2622;
+    background-image: radial-gradient(ellipse at 50% 0%, #3A332D 0%, #2B2622 70%);
+    font-family: 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 10px 48px;
+  }
+  .banner {
+    background: #7A4A2E; color: #FBF6EA; border-radius: 8px;
+    padding: 10px 16px; font-size: 14px; margin-bottom: 14px; max-width: 980px; display: none;
+  }
+  /* ---------- the book ---------- */
+  .book-wrap { width: 100%; max-width: 1020px; perspective: 2000px; }
+  .book {
+    display: flex;
+    background: var(--cover);
+    border-radius: 14px 20px 20px 14px;
+    padding: 16px;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.55), inset 0 0 0 2px var(--cover-dark);
+    position: relative;
+  }
+  .book::after { /* page edges on the right */
+    content: "";
+    position: absolute; right: 8px; top: 22px; bottom: 22px; width: 6px;
+    background: repeating-linear-gradient(to bottom, #EFE8D6 0 2px, #DDD4BE 2px 3px);
+    border-radius: 0 4px 4px 0;
+  }
+  .cover-head { text-align: center; margin-bottom: 14px; }
+  .cover-head .title {
+    font-family: Georgia, 'Times New Roman', serif;
+    color: var(--gold); font-size: 26px; letter-spacing: 6px; text-transform: uppercase;
+  }
+  .cover-head .vol { color: var(--gold); font-size: 13px; letter-spacing: 3px; opacity: 0.85; margin-top: 2px; }
+  .cover-head .rule-orn { color: var(--gold); opacity: 0.6; font-size: 12px; letter-spacing: 4px; margin-top: 4px; }
+  .pages { display: flex; flex: 1; min-height: 660px; border-radius: 6px; overflow: hidden; position: relative; }
+  .page {
+    background: var(--paper);
+    flex: 1;
+    padding: 26px 26px 22px;
+    display: flex; flex-direction: column;
+    min-width: 0;
+  }
+  .page.left {
+    border-radius: 6px 0 0 6px;
+    background: linear-gradient(to right, var(--paper) 0%, var(--paper) 92%, #EAE2CE 100%);
+  }
+  .page.right {
+    border-radius: 0 6px 6px 0;
+    background: linear-gradient(to left, var(--paper) 0%, var(--paper) 92%, #EAE2CE 100%);
+  }
+  .spine {
+    width: 14px;
+    background: linear-gradient(to right, #D9D0B8, #B8AE93 45%, #B8AE93 55%, #D9D0B8);
+    box-shadow: inset 0 0 8px rgba(0,0,0,0.25);
+  }
+  /* ---------- front cover ---------- */
+  #frontCover {
+    position: absolute; inset: 0; z-index: 6;
+    background: var(--cover);
+    background-image: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(0,0,0,0) 40%);
+    border-radius: 14px 20px 20px 14px;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.6), inset 0 0 0 2px var(--cover-dark);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; border: none; width: 100%;
+    transform-origin: left center;
+    transition: transform 0.9s cubic-bezier(0.45, 0, 0.2, 1), opacity 0.7s ease 0.2s;
+  }
+  #frontCover .frame {
+    border: 2px solid var(--gold);
+    outline: 1px solid rgba(201,169,106,0.4);
+    outline-offset: 6px;
+    border-radius: 6px;
+    padding: 48px 40px;
+    text-align: center;
+    max-width: 80%;
+  }
+  #frontCover .c-title {
+    font-family: Georgia, 'Times New Roman', serif;
+    color: var(--gold); font-size: 42px; letter-spacing: 10px; text-transform: uppercase;
+    text-shadow: 0 1px 0 rgba(0,0,0,0.6);
+  }
+  #frontCover .c-years { color: var(--gold); font-size: 16px; letter-spacing: 5px; margin-top: 10px; opacity: 0.9; }
+  #frontCover .c-orn { color: var(--gold); opacity: 0.55; font-size: 14px; letter-spacing: 6px; margin-top: 16px; }
+  #frontCover .c-open {
+    color: rgba(201,169,106,0.7); font-size: 12px; letter-spacing: 3px; text-transform: uppercase; margin-top: 34px;
+  }
+  #frontCover:hover .c-open { color: var(--gold); }
+  #frontCover.open { transform: rotateY(-125deg); opacity: 0; pointer-events: none; }
+  /* ---------- lock screen (first page) ---------- */
+  #lockOverlay {
+    position: absolute; inset: 0; z-index: 5;
+    background: var(--paper);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .lock-card { max-width: 380px; width: 100%; text-align: center; }
+  .lock-orn { color: #B8A15E; font-size: 15px; letter-spacing: 6px; margin-bottom: 10px; }
+  .lock-title { font-family: Georgia, serif; font-size: 23px; font-weight: 600; margin-bottom: 6px; }
+  .lock-msg { font-size: 14px; color: var(--faded); margin-bottom: 18px; line-height: 1.5; }
+  .lock-card input {
+    display: block; width: 100%; margin: 0 0 10px;
+    border: 1px solid #CBC2A8; border-radius: 8px; padding: 11px 12px;
+    font-size: 16px; background: #FFFDF4; color: var(--ink); font-family: inherit;
+  }
+  .lock-btn {
+    background: var(--ink); color: var(--paper); border: none; border-radius: 8px;
+    padding: 11px 26px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit;
+    width: 100%; margin-top: 4px;
+  }
+  .lock-btn:hover { background: #262220; }
+  .lock-err { color: #A85B5B; font-size: 13.5px; margin-top: 10px; min-height: 18px; }
+  .lock-foot { margin-top: 16px; }
+  /* ---------- left page (contents) ---------- */
+  .toc-title { font-family: Georgia, serif; font-size: 20px; font-weight: 600; margin-bottom: 2px; }
+  .toc-sub { font-size: 12.5px; color: var(--faded); margin-bottom: 12px; }
+  .toc-list { flex: 1; overflow-y: auto; padding-right: 4px; }
+  .toc-day {
+    display: block; width: 100%; text-align: left; background: transparent;
+    border: none; border-bottom: 1px dotted var(--rule); cursor: pointer;
+    padding: 8px 4px; font-family: inherit; color: var(--ink);
+  }
+  .toc-day:hover { background: rgba(201,169,106,0.12); }
+  .toc-day.current { background: rgba(201,169,106,0.22); border-radius: 4px; }
+  .toc-day .d { font-size: 14px; font-weight: 600; }
+  .toc-day .dots { display: inline-flex; gap: 4px; margin-left: 8px; vertical-align: middle; }
+  .toc-day .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .toc-day .preview {
+    font-size: 12.5px; color: var(--faded); white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; margin-top: 2px;
+  }
+  .toc-empty { color: var(--faded); font-style: italic; font-size: 14px; padding-top: 8px; }
+  .endpapers { border-top: 1px solid var(--rule); padding-top: 10px; margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-quiet {
+    background: transparent; border: 1px solid #C8BFA6; border-radius: 8px;
+    color: #6E6650; font-size: 12.5px; padding: 6px 12px; cursor: pointer; font-family: inherit;
+  }
+  .btn-quiet:hover { background: rgba(201,169,106,0.15); }
+  /* ---------- right page (the day) ---------- */
+  .day-head { display: flex; align-items: center; justify-content: space-between; }
+  .arrow {
+    background: none; border: none; font-size: 26px; color: var(--ink); cursor: pointer;
+    padding: 0 10px; line-height: 1;
+  }
+  .arrow:hover { color: #8A5A2E; }
+  .day-date { font-family: Georgia, serif; font-size: 21px; font-weight: 600; text-align: center; }
+  .day-tag { font-size: 11.5px; color: var(--faded); letter-spacing: 3px; text-transform: uppercase; text-align: center; }
+  .head-rule { border-bottom: 1px solid #E2DAC4; margin: 10px 0 6px; }
+  .today-link {
+    background: none; border: none; color: #8A5A2E; font-size: 13px; cursor: pointer;
+    text-decoration: underline; font-family: inherit; display: block; margin: 0 auto;
+  }
+  .notes {
+    flex: 1; min-height: 360px; overflow-y: auto; margin-top: 8px;
+    background-image: repeating-linear-gradient(transparent, transparent calc(var(--line-h) - 1px), var(--rule) calc(var(--line-h) - 1px), var(--rule) var(--line-h));
+  }
+  .note { margin-bottom: 12px; padding-left: 12px; border-left: 4px solid #ccc; }
+  .note-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .chip { color: var(--paper); font-size: 11px; font-weight: 700; border-radius: 10px; padding: 2px 10px; letter-spacing: 0.5px; }
+  .note-time { font-size: 11px; color: var(--faded); }
+  .note-actions { margin-left: auto; }
+  .link-btn {
+    background: none; border: none; font-size: 12px; cursor: pointer;
+    text-decoration: underline; font-family: inherit; color: var(--faded); padding: 0 4px;
+  }
+  .link-btn.danger { color: #A85B5B; }
+  .note-text { font-size: 15.5px; line-height: var(--line-h); white-space: pre-wrap; }
+  .blank-msg { color: var(--faded); font-style: italic; font-size: 15px; padding-top: 6px; line-height: var(--line-h); }
+  /* ---------- composer ---------- */
+  .composer { border-top: 1px solid #E2DAC4; padding-top: 12px; margin-top: 10px; }
+  .topic-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
+  .topic-btn {
+    border-radius: 12px; padding: 4px 13px; font-size: 13px; font-weight: 600;
+    cursor: pointer; font-family: inherit; background: transparent;
+  }
+  .add-topic-btn {
+    border: 2px dashed #CBC2A8; color: var(--faded); border-radius: 12px;
+    padding: 4px 13px; font-size: 13px; cursor: pointer; background: transparent; font-family: inherit;
+  }
+  .new-topic { background: var(--paper-2); border-radius: 8px; padding: 8px; display: none; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .new-topic input[type=text] {
+    border: 1px solid #CBC2A8; border-radius: 6px; padding: 6px 9px; font-size: 13px;
+    background: #FFFDF4; color: var(--ink); width: 140px; font-family: inherit;
+  }
+  .swatch { width: 22px; height: 22px; border-radius: 50%; cursor: pointer; border: 2px solid var(--paper); }
+  .swatch.sel { border: 3px solid var(--ink); }
+  .btn-solid {
+    background: var(--ink); color: var(--paper); border: none; border-radius: 6px;
+    padding: 6px 13px; font-size: 13px; cursor: pointer; font-family: inherit;
+  }
+  textarea {
+    width: 100%; border: 1px solid #CBC2A8; border-radius: 8px; padding: 10px;
+    font-size: 15px; background: #FFFDF4; color: var(--ink); resize: vertical;
+    font-family: inherit; min-height: 76px;
+  }
+  textarea:focus, input:focus, button:focus-visible { outline: 2px solid #8A5A2E; outline-offset: 1px; }
+  .write-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+  .btn-write {
+    color: var(--paper); border: none; border-radius: 8px; padding: 9px 20px;
+    font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .save-msg { font-size: 13px; color: #A85B5B; }
+  /* ---------- mobile ---------- */
+  .mobile-toc-toggle { display: none; }
+  @media (max-width: 880px) {
+    .book { padding: 10px; border-radius: 12px; }
+    .pages { min-height: 560px; }
+    .page.left, .spine { display: none; }
+    .page.left.show { display: flex; border-radius: 6px; }
+    .page.right.hide { display: none; }
+    .page { padding: 18px 14px 16px; }
+    .mobile-toc-toggle {
+      display: inline-block; background: rgba(201,169,106,0.2); color: var(--gold);
+      border: 1px solid var(--gold); border-radius: 8px; padding: 6px 14px;
+      font-size: 13px; cursor: pointer; font-family: inherit; margin-bottom: 10px;
+    }
+    .cover-head .title { font-size: 20px; letter-spacing: 4px; }
+    .notes { min-height: 300px; }
+    #frontCover .c-title { font-size: 26px; letter-spacing: 6px; }
+    #frontCover .frame { padding: 34px 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #frontCover { transition: opacity 0.2s; }
+    #frontCover.open { transform: none; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .page.right { animation: pageIn 0.22s ease-out; }
+    @keyframes pageIn { from { opacity: 0.4; transform: translateX(8px); } to { opacity: 1; transform: none; } }
+  }
+</style>
+</head>
+<body>
+
+<div class="banner" id="banner">
+  Heads up: this preview cannot save entries. Download the file and open it in your web browser, then everything you write will be kept.
+</div>
+
+<div class="book-wrap">
+  <div class="book">
+    <button id="frontCover" aria-label="Open the journal">
+      <div class="frame">
+        <div class="c-title">Journal</div>
+        <div class="c-years">2026 &middot; 2028</div>
+        <div class="c-orn">&#10087; &#10087; &#10087;</div>
+        <div class="c-open">Tap to open</div>
+      </div>
+    </button>
+    <div style="display:flex; flex-direction:column; flex:1; min-width:0;">
+      <div class="cover-head">
+        <div class="title">Journal</div>
+        <div class="vol">Volume I &nbsp; 2026-2028</div>
+        <div class="rule-orn">&#10087; &#10087; &#10087;</div>
+        <button class="mobile-toc-toggle" id="tocToggle">Contents</button>
+      </div>
+      <div class="pages">
+        <!-- LOCK SCREEN -->
+        <div id="lockOverlay">
+          <div class="lock-card">
+            <div class="lock-orn">&#10087;</div>
+            <div class="lock-title" id="lockTitle">This journal is locked</div>
+            <div class="lock-msg" id="lockMsg">Enter your password to open it.</div>
+            <input type="password" id="pw1" placeholder="Password" autocomplete="off">
+            <input type="password" id="pw2" placeholder="Type it again" autocomplete="off" style="display:none">
+            <input type="password" id="pw3" placeholder="" autocomplete="off" style="display:none">
+            <button class="lock-btn" id="lockBtn">Unlock</button>
+            <div class="lock-err" id="lockErr"></div>
+            <div class="lock-foot">
+              <button class="link-btn" id="forgotLink" style="display:none">I forgot my password</button>
+              <button class="link-btn" id="cancelChangeLink" style="display:none">cancel</button>
+            </div>
+          </div>
+        </div>
+        <!-- LEFT PAGE : contents -->
+        <div class="page left" id="leftPage">
+          <div class="toc-title">Contents</div>
+          <div class="toc-sub">Every day you write appears here. Tap a day to turn to its page.</div>
+          <div class="toc-list" id="tocList"></div>
+          <div class="endpapers">
+            <button class="btn-quiet" id="todayBtn2">Turn to today</button>
+            <button class="btn-quiet" id="exportBtn">Back up to file</button>
+            <button class="btn-quiet" id="exportTextBtn">Save as text</button>
+            <button class="btn-quiet" id="importBtn">Restore backup</button>
+            <button class="btn-quiet" id="changePwBtn">Change password</button>
+            <input type="file" id="importFile" accept=".json" style="display:none">
+          </div>
+        </div>
+        <div class="spine"></div>
+        <!-- RIGHT PAGE : the day -->
+        <div class="page right" id="rightPage">
+          <div class="day-head">
+            <button class="arrow" id="prevBtn" aria-label="Previous day">&#8249;</button>
+            <div>
+              <div class="day-date" id="dayDate"></div>
+              <div class="day-tag" id="dayTag"></div>
+            </div>
+            <button class="arrow" id="nextBtn" aria-label="Next day">&#8250;</button>
+          </div>
+          <button class="today-link" id="todayBtn" style="display:none">back to today</button>
+          <div class="head-rule"></div>
+          <div class="notes" id="notesList"></div>
+          <div class="composer">
+            <div class="topic-row" id="topicRow"></div>
+            <div class="new-topic" id="newTopicBox">
+              <input type="text" id="newTopicName" placeholder="Topic name">
+              <span id="swatches"></span>
+              <button class="btn-solid" id="addTopicBtn">Add</button>
+            </div>
+            <textarea id="draft" rows="3" placeholder="Write a note for this day..."></textarea>
+            <div class="write-row">
+              <button class="btn-write" id="writeBtn">Add note</button>
+              <button class="link-btn" id="cancelEditBtn" style="display:none">cancel</button>
+              <span class="save-msg" id="saveMsg"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var NS = "journal-2026-2028";
+  var OLD_NS = "journal-2026-2027";
+  var PALETTE = ["#C25E68", "#6E9663", "#C99A2E", "#5B84AC", "#8E6BB0", "#C07A45", "#4E948C", "#8E9330", "#D96A93", "#8A8A8A"];
+  var DEFAULT_TOPICS = [
+    { name: "Personal", color: "#8A8A8A" },
+    { name: "Work", color: "#5B84AC" },
+    { name: "Ideas", color: "#C99A2E" },
+    { name: "Things to do", color: "#D96A93" },
+    { name: "Business", color: "#E08434" }
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---------- raw storage (localStorage with in-memory fallback) ----------
+  var memStore = {};
+  var canPersist = false;
+  try {
+    localStorage.setItem(NS + ":test", "1");
+    localStorage.removeItem(NS + ":test");
+    canPersist = true;
+  } catch (e) { canPersist = false; }
+  if (!canPersist) $("banner").style.display = "block";
+
+  function rawGet(key) {
+    try { return canPersist ? localStorage.getItem(NS + ":" + key) : (memStore[key] || null); }
+    catch (e) { return null; }
+  }
+  function rawSet(key, val) {
+    try {
+      if (canPersist) localStorage.setItem(NS + ":" + key, val);
+      else memStore[key] = val;
+      return true;
+    } catch (e) { return false; }
+  }
+  function rawDel(key) {
+    try { if (canPersist) localStorage.removeItem(NS + ":" + key); else delete memStore[key]; } catch (e) {}
+  }
+
+  // ---------- crypto helpers ----------
+  var subtleOK = !!(window.crypto && window.crypto.subtle && window.TextEncoder);
+
+  function bufToB64(buf) {
+    var bytes = new Uint8Array(buf), bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function b64ToBuf(s) {
+    var bin = atob(s), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+  function randB64(n) {
+    var a = new Uint8Array(n);
+    crypto.getRandomValues(a);
+    return bufToB64(a);
+  }
+  async function deriveKey(password, saltB64) {
+    var mat = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt: b64ToBuf(saltB64), iterations: 200000, hash: "SHA-256" },
+      mat, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
+    );
+  }
+  async function encObj(key, obj) {
+    var iv = new Uint8Array(12);
+    crypto.getRandomValues(iv);
+    var data = new TextEncoder().encode(JSON.stringify(obj));
+    var ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, data);
+    return JSON.stringify({ iv: bufToB64(iv), ct: bufToB64(ct) });
+  }
+  async function decObj(key, raw) {
+    var p = JSON.parse(raw);
+    var pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBuf(p.iv) }, key, b64ToBuf(p.ct));
+    return JSON.parse(new TextDecoder().decode(pt));
+  }
+
+  // ---------- state ----------
+  var days = {};
+  var topics = JSON.parse(JSON.stringify(DEFAULT_TOPICS));
+  var current = todayStr();
+  var activeTopic = topics[0].name;
+  var editingId = null;
+  var newTopicColor = PALETTE[4];
+  var cryptoKey = null;   // set after unlock
+  var plainMode = false;  // true only if this browser cannot do encryption
+  var unlocked = false;
+
+  // ---------- date helpers ----------
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function shiftDate(s, delta) {
+    var p = s.split("-").map(Number);
+    var d = new Date(p[0], p[1] - 1, p[2]);
+    d.setDate(d.getDate() + delta);
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function pretty(s) {
+    var p = s.split("-").map(Number);
+    return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString("en-US",
+      { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  }
+  function shortDate(s) {
+    var p = s.split("-").map(Number);
+    return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString("en-US",
+      { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  }
+  function topicColor(name) {
+    for (var i = 0; i < topics.length; i++) if (topics[i].name === name) return topics[i].color;
+    return "#999";
+  }
+  function esc(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function syncTopics() {
+    topics.forEach(function (t) {
+      if (t.name === "Personal" && t.color !== "#8A8A8A") t.color = "#8A8A8A";
+    });
+    [{ name: "Things to do", color: "#D96A93" }, { name: "Business", color: "#E08434" }].forEach(function (req) {
+      var exists = topics.some(function (t) { return t.name.toLowerCase() === req.name.toLowerCase(); });
+      if (!exists) topics.push(req);
+    });
+    if (!topics.some(function (t) { return t.name === activeTopic; })) activeTopic = topics[0].name;
+  }
+
+  // ---------- persistence (encrypted) ----------
+  function persistDays() {
+    if (plainMode) {
+      var ok = rawSet("days", JSON.stringify(days));
+      $("saveMsg").textContent = ok ? "" : "Could not save. Your browser may be blocking storage.";
+      return;
+    }
+    encObj(cryptoKey, days).then(function (raw) {
+      var ok = rawSet("vaultDays", raw);
+      $("saveMsg").textContent = ok ? "" : "Could not save. Your browser may be blocking storage.";
+    }).catch(function () {
+      $("saveMsg").textContent = "Could not save this note. Try again.";
+    });
+  }
+  function persistTopics() {
+    if (plainMode) { rawSet("topics", JSON.stringify(topics)); return; }
+    encObj(cryptoKey, topics).then(function (raw) { rawSet("vaultTopics", raw); }).catch(function () {});
+  }
+
+  // ---------- rendering ----------
+  function renderDay() {
+    $("dayDate").textContent = pretty(current);
+    var isToday = current === todayStr();
+    $("dayTag").textContent = isToday ? "Today" : "";
+    $("todayBtn").style.display = isToday ? "none" : "block";
+
+    var list = days[current] || [];
+    var html = "";
+    if (!list.length) {
+      html = '<div class="blank-msg">A blank page. Write your first note below.</div>';
+    } else {
+      list.forEach(function (n) {
+        var c = topicColor(n.topic);
+        html += '<div class="note" style="border-left-color:' + c + '">' +
+          '<div class="note-meta">' +
+          '<span class="chip" style="background:' + c + '">' + esc(n.topic) + '</span>' +
+          (n.time ? '<span class="note-time">' + esc(n.time) + '</span>' : '') +
+          '<span class="note-actions">' +
+          '<button class="link-btn" data-edit="' + n.id + '">edit</button>' +
+          '<button class="link-btn danger" data-del="' + n.id + '">delete</button>' +
+          '</span></div>' +
+          '<div class="note-text">' + esc(n.text) + '</div></div>';
+      });
+    }
+    $("notesList").innerHTML = html;
+  }
+
+  function renderTopics() {
+    var row = "";
+    topics.forEach(function (t) {
+      var sel = t.name === activeTopic;
+      row += '<button class="topic-btn" data-topic="' + esc(t.name) + '" style="border:2px solid ' + t.color +
+        ';background:' + (sel ? t.color : "transparent") + ';color:' + (sel ? "#FBF6EA" : "#3B3630") + '">' +
+        esc(t.name) + '</button>';
+    });
+    row += '<button class="add-topic-btn" id="plusTopic">+ topic</button>';
+    $("topicRow").innerHTML = row;
+    $("writeBtn").style.background = topicColor(activeTopic);
+  }
+
+  function renderSwatches() {
+    var s = "";
+    PALETTE.forEach(function (c) {
+      s += '<button class="swatch' + (c === newTopicColor ? " sel" : "") + '" data-color="' + c +
+        '" style="background:' + c + '" aria-label="color"></button>';
+    });
+    $("swatches").innerHTML = s;
+  }
+
+  function renderToc() {
+    var dates = Object.keys(days).filter(function (d) { return (days[d] || []).length; });
+    dates.sort().reverse();
+    if (!dates.length) {
+      $("tocList").innerHTML = '<div class="toc-empty">Nothing written yet. Your days will appear here.</div>';
+      return;
+    }
+    var html = "";
+    dates.forEach(function (d) {
+      var list = days[d];
+      var seen = {}, dots = "";
+      list.forEach(function (n) {
+        if (!seen[n.topic]) { seen[n.topic] = 1; dots += '<span class="dot" style="background:' + topicColor(n.topic) + '"></span>'; }
+      });
+      html += '<button class="toc-day' + (d === current ? " current" : "") + '" data-goto="' + d + '">' +
+        '<span class="d">' + shortDate(d) + '</span><span class="dots">' + dots + '</span>' +
+        '<div class="preview">' + esc(list[0].text) + '</div></button>';
+    });
+    $("tocList").innerHTML = html;
+  }
+
+  function renderAll() { renderDay(); renderTopics(); renderToc(); }
+
+  // ---------- lock screen ----------
+  var lockMode = "unlock"; // unlock | create | change
+
+  function setLockUI(mode) {
+    lockMode = mode;
+    $("lockErr").textContent = "";
+    $("pw1").value = ""; $("pw2").value = ""; $("pw3").value = "";
+    $("pw2").style.display = "none"; $("pw3").style.display = "none";
+    $("forgotLink").style.display = "none"; $("cancelChangeLink").style.display = "none";
+    if (mode === "create") {
+      $("lockTitle").textContent = "Set a password";
+      $("lockMsg").textContent = "This password will lock your journal. Everything you write is scrambled with it, so only someone with the password can read your entries. There is no way to recover it if you forget it, so pick something you will remember.";
+      $("pw1").placeholder = "Choose a password";
+      $("pw2").placeholder = "Type it again";
+      $("pw2").style.display = "block";
+      $("lockBtn").textContent = "Set password and open";
+    } else if (mode === "change") {
+      $("lockTitle").textContent = "Change password";
+      $("lockMsg").textContent = "Enter your current password, then the new one.";
+      $("pw1").placeholder = "Current password";
+      $("pw2").placeholder = "New password";
+      $("pw3").placeholder = "New password again";
+      $("pw2").style.display = "block"; $("pw3").style.display = "block";
+      $("lockBtn").textContent = "Change password";
+      $("cancelChangeLink").style.display = "inline";
+    } else {
+      $("lockTitle").textContent = "This journal is locked";
+      $("lockMsg").textContent = "Enter your password to open it.";
+      $("pw1").placeholder = "Password";
+      $("lockBtn").textContent = "Unlock";
+      $("forgotLink").style.display = "inline";
+    }
+    $("lockOverlay").style.display = "flex";
+    setTimeout(function () { $("pw1").focus(); }, 50);
+  }
+
+  function hideLock() {
+    $("lockOverlay").style.display = "none";
+    unlocked = true;
+    renderAll();
+  }
+
+  function gatherLegacyPlain() {
+    // pick up any unencrypted data from earlier versions of this journal
+    var d = null, t = null;
+    try {
+      var rawD = rawGet("days") || (canPersist ? localStorage.getItem(OLD_NS + ":days") : null);
+      var rawT = rawGet("topics") || (canPersist ? localStorage.getItem(OLD_NS + ":topics") : null);
+      if (rawD) d = JSON.parse(rawD);
+      if (rawT) t = JSON.parse(rawT);
+    } catch (e) {}
+    return { days: d, topics: t };
+  }
+  function clearLegacyPlain() {
+    rawDel("days"); rawDel("topics");
+    try {
+      if (canPersist) {
+        localStorage.removeItem(OLD_NS + ":days");
+        localStorage.removeItem(OLD_NS + ":topics");
+      }
+    } catch (e) {}
+  }
+
+  async function handleLockSubmit() {
+    $("lockErr").textContent = "";
+    var p1 = $("pw1").value, p2 = $("pw2").value, p3 = $("pw3").value;
+
+    if (lockMode === "create") {
+      if (p1.length < 4) { $("lockErr").textContent = "Use at least 4 characters."; return; }
+      if (p1 !== p2) { $("lockErr").textContent = "The two passwords do not match."; return; }
+      try {
+        var salt = randB64(16);
+        var key = await deriveKey(p1, salt);
+        var check = await encObj(key, { ok: "journal" });
+        rawSet("lock", JSON.stringify({ salt: salt, check: check }));
+        cryptoKey = key;
+        var legacy = gatherLegacyPlain();
+        if (legacy.days) days = legacy.days;
+        if (legacy.topics) topics = legacy.topics;
+        syncTopics();
+        rawSet("vaultDays", await encObj(key, days));
+        rawSet("vaultTopics", await encObj(key, topics));
+        clearLegacyPlain();
+        hideLock();
+      } catch (e) {
+        $("lockErr").textContent = "Something went wrong setting the password. Try again.";
+      }
+      return;
+    }
+
+    if (lockMode === "unlock") {
+      try {
+        var lock = JSON.parse(rawGet("lock"));
+        var key2 = await deriveKey(p1, lock.salt);
+        await decObj(key2, lock.check); // throws if wrong password
+        cryptoKey = key2;
+        var vd = rawGet("vaultDays"), vt = rawGet("vaultTopics");
+        days = vd ? await decObj(key2, vd) : {};
+        topics = vt ? await decObj(key2, vt) : JSON.parse(JSON.stringify(DEFAULT_TOPICS));
+        syncTopics();
+        persistTopics();
+        hideLock();
+      } catch (e) {
+        $("lockErr").textContent = "Wrong password. Try again.";
+        $("pw1").value = ""; $("pw1").focus();
+      }
+      return;
+    }
+
+    if (lockMode === "change") {
+      if (p2.length < 4) { $("lockErr").textContent = "New password needs at least 4 characters."; return; }
+      if (p2 !== p3) { $("lockErr").textContent = "The two new passwords do not match."; return; }
+      try {
+        var lock2 = JSON.parse(rawGet("lock"));
+        var oldKey = await deriveKey(p1, lock2.salt);
+        await decObj(oldKey, lock2.check); // verify current password
+        var newSalt = randB64(16);
+        var newKey = await deriveKey(p2, newSalt);
+        var newCheck = await encObj(newKey, { ok: "journal" });
+        rawSet("lock", JSON.stringify({ salt: newSalt, check: newCheck }));
+        cryptoKey = newKey;
+        rawSet("vaultDays", await encObj(newKey, days));
+        rawSet("vaultTopics", await encObj(newKey, topics));
+        hideLock();
+      } catch (e) {
+        $("lockErr").textContent = "Current password is not right.";
+        $("pw1").value = ""; $("pw1").focus();
+      }
+      return;
+    }
+  }
+
+  $("lockBtn").onclick = handleLockSubmit;
+  ["pw1", "pw2", "pw3"].forEach(function (id) {
+    $(id).addEventListener("keydown", function (e) { if (e.key === "Enter") handleLockSubmit(); });
+  });
+
+  $("forgotLink").onclick = function () {
+    var sure = confirm("Without the password, your entries cannot be unscrambled. Starting fresh will ERASE everything saved in this journal on this computer. If you have a backup file, you can restore it after setting a new password.\n\nErase and start fresh?");
+    if (!sure) return;
+    var really = confirm("Last check: this permanently erases the locked entries on this computer. Continue?");
+    if (!really) return;
+    rawDel("lock"); rawDel("vaultDays"); rawDel("vaultTopics");
+    days = {}; topics = JSON.parse(JSON.stringify(DEFAULT_TOPICS));
+    setLockUI("create");
+  };
+
+  $("cancelChangeLink").onclick = function () { hideLock(); };
+  $("changePwBtn").onclick = function () {
+    if (plainMode) { alert("Password protection is not available in this browser."); return; }
+    setLockUI("change");
+  };
+
+  // ---------- front cover ----------
+  var coverBtn = $("frontCover");
+  coverBtn.onclick = function () {
+    coverBtn.classList.add("open");
+    setTimeout(function () { coverBtn.style.display = "none"; }, 950);
+    startLockFlow();
+  };
+
+  function startLockFlow() {
+    if (!subtleOK) {
+      // browser cannot encrypt: fall back to an open journal with plain saving
+      plainMode = true;
+      $("banner").textContent = "This browser cannot do password protection, so the journal opened without it. Entries still save normally.";
+      $("banner").style.display = "block";
+      var legacy = gatherLegacyPlain();
+      if (legacy.days) days = legacy.days;
+      if (legacy.topics) topics = legacy.topics;
+      syncTopics();
+      hideLock();
+      return;
+    }
+    if (rawGet("lock")) setLockUI("unlock");
+    else setLockUI("create");
+  }
+
+  // ---------- day actions ----------
+  $("prevBtn").onclick = function () { current = shiftDate(current, -1); cancelEdit(); renderAll(); };
+  $("nextBtn").onclick = function () { current = shiftDate(current, 1); cancelEdit(); renderAll(); };
+  $("todayBtn").onclick = function () { current = todayStr(); cancelEdit(); renderAll(); };
+  $("todayBtn2").onclick = function () { current = todayStr(); cancelEdit(); renderAll(); showRight(); };
+
+  function cancelEdit() {
+    editingId = null;
+    $("draft").value = "";
+    $("writeBtn").textContent = "Add note";
+    $("cancelEditBtn").style.display = "none";
+  }
+  $("cancelEditBtn").onclick = cancelEdit;
+
+  $("writeBtn").onclick = function () {
+    var text = $("draft").value.trim();
+    if (!text) return;
+    if (!days[current]) days[current] = [];
+    if (editingId) {
+      days[current] = days[current].map(function (n) {
+        return n.id === editingId ? { id: n.id, topic: activeTopic, text: text, time: n.time } : n;
+      });
+    } else {
+      var time = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+      days[current].push({ id: Date.now().toString(36), topic: activeTopic, text: text, time: time });
+    }
+    persistDays();
+    cancelEdit();
+    renderAll();
+  };
+
+  $("notesList").onclick = function (e) {
+    var t = e.target;
+    if (t.dataset.del) {
+      days[current] = (days[current] || []).filter(function (n) { return n.id !== t.dataset.del; });
+      if (!days[current].length) delete days[current];
+      persistDays();
+      if (editingId === t.dataset.del) cancelEdit();
+      renderAll();
+    } else if (t.dataset.edit) {
+      var n = (days[current] || []).find(function (x) { return x.id === t.dataset.edit; });
+      if (n) {
+        editingId = n.id;
+        activeTopic = n.topic;
+        $("draft").value = n.text;
+        $("writeBtn").textContent = "Save changes";
+        $("cancelEditBtn").style.display = "inline";
+        renderTopics();
+        $("draft").focus();
+      }
+    }
+  };
+
+  $("topicRow").onclick = function (e) {
+    var t = e.target;
+    if (t.dataset.topic) { activeTopic = t.dataset.topic; renderTopics(); }
+    else if (t.id === "plusTopic") {
+      var box = $("newTopicBox");
+      box.style.display = box.style.display === "flex" ? "none" : "flex";
+      renderSwatches();
+    }
+  };
+
+  $("swatches").onclick = function (e) {
+    if (e.target.dataset.color) { newTopicColor = e.target.dataset.color; renderSwatches(); }
+  };
+
+  $("addTopicBtn").onclick = function () {
+    var name = $("newTopicName").value.trim();
+    if (!name) return;
+    var exists = topics.some(function (t) { return t.name.toLowerCase() === name.toLowerCase(); });
+    if (exists) return;
+    topics.push({ name: name, color: newTopicColor });
+    persistTopics();
+    activeTopic = name;
+    $("newTopicName").value = "";
+    $("newTopicBox").style.display = "none";
+    renderTopics();
+  };
+
+  // ---------- backup / restore ----------
+  function download(filename, text, type) {
+    var blob = new Blob([text], { type: type });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+  }
+
+  $("exportBtn").onclick = function () {
+    download("journal-2026-2028-backup.json", JSON.stringify({ days: days, topics: topics }, null, 2), "application/json");
+    alert("Backup saved. One thing to know: the backup file itself is NOT password protected, so anyone who opens it can read it. Keep it somewhere private, like a folder in your own Google Drive.");
+  };
+
+  $("exportTextBtn").onclick = function () {
+    var dates = Object.keys(days).sort();
+    var out = "JOURNAL 2026-2028\n=================\n\n";
+    dates.forEach(function (d) {
+      out += pretty(d) + "\n" + "-".repeat(pretty(d).length) + "\n";
+      days[d].forEach(function (n) {
+        out += "[" + n.topic + (n.time ? " " + n.time : "") + "]\n" + n.text + "\n\n";
+      });
+      out += "\n";
+    });
+    download("journal-2026-2028.txt", out, "text/plain");
+  };
+
+  $("importBtn").onclick = function () { $("importFile").click(); };
+  $("importFile").onchange = function (e) {
+    var f = e.target.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(reader.result);
+        if (!data.days) throw new Error("bad file");
+        if (!confirm("Restore this backup? It will replace what is currently in this journal.")) return;
+        days = data.days;
+        if (data.topics && data.topics.length) topics = data.topics;
+        syncTopics();
+        persistDays();
+        persistTopics();
+        renderAll();
+        alert("Backup restored.");
+      } catch (err) {
+        alert("That file could not be read. Make sure it is a backup made by this journal.");
+      }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  };
+
+  // ---------- mobile contents toggle ----------
+  function showRight() {
+    $("leftPage").classList.remove("show");
+    $("rightPage").classList.remove("hide");
+    $("tocToggle").textContent = "Contents";
+  }
+  $("tocToggle").onclick = function () {
+    var left = $("leftPage");
+    if (left.classList.contains("show")) { showRight(); }
+    else {
+      left.classList.add("show");
+      $("rightPage").classList.add("hide");
+      this.textContent = "Back to page";
+      renderToc();
+    }
+  };
+  $("tocList").onclick = function (e) {
+    var btn = e.target.closest("[data-goto]");
+    if (btn) { current = btn.dataset.goto; cancelEdit(); renderAll(); showRight(); }
+  };
+
+  renderAll();
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").catch(function () {});
+}
+</script>
+</body>
+</html>
