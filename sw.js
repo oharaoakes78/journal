@@ -1,4 +1,4 @@
-var CACHE = "journal-v2";
+var CACHE = "journal-v5";
 var FILES = ["./", "index.html", "manifest.json", "apple-touch-icon.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", function (e) {
@@ -15,9 +15,15 @@ self.addEventListener("activate", function (e) {
 });
 
 self.addEventListener("fetch", function (e) {
+  if (e.request.method !== "GET") return;
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(function (r) {
-      return r || fetch(e.request);
+      if (r) return r;
+      return fetch(e.request).then(function (resp) {
+        var copy = resp.clone();
+        caches.open(CACHE).then(function (c) { c.put(e.request, copy); }).catch(function () {});
+        return resp;
+      });
     })
   );
 });

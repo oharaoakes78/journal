@@ -11,6 +11,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Journal">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Special+Elite&display=swap" rel="stylesheet">
 <style>
   :root {
     --cover: #161616;
@@ -183,8 +186,44 @@
   }
   .notes {
     flex: 1; min-height: 360px; overflow-y: auto; margin-top: 8px;
+  }
+  .notes.style-ruled, .notes.style-margin {
     background-image: repeating-linear-gradient(transparent, transparent calc(var(--line-h) - 1px), var(--rule) calc(var(--line-h) - 1px), var(--rule) var(--line-h));
   }
+  .notes.style-margin {
+    background-image:
+      linear-gradient(90deg, transparent 34px, rgba(200,90,90,0.35) 34px, rgba(200,90,90,0.35) 35px, transparent 35px),
+      repeating-linear-gradient(transparent, transparent calc(var(--line-h) - 1px), var(--rule) calc(var(--line-h) - 1px), var(--rule) var(--line-h));
+    padding-left: 44px;
+  }
+  .notes.style-dots {
+    background-image: radial-gradient(rgba(90,70,50,0.25) 1.1px, transparent 1.3px);
+    background-size: 18px 18px;
+  }
+  .notes.style-grid {
+    background-image:
+      linear-gradient(rgba(90,70,50,0.10) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(90,70,50,0.10) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .notes.style-plain { background-image: none; }
+  /* ---------- writing fonts ---------- */
+  .font-book .note-text, .font-book textarea, .font-book .blank-msg {
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+  .font-hand .note-text, .font-hand textarea, .font-hand .blank-msg {
+    font-family: 'Caveat', 'Segoe Print', 'Bradley Hand', 'Marker Felt', cursive;
+    font-size: 20px;
+  }
+  .font-type .note-text, .font-type textarea, .font-type .blank-msg {
+    font-family: 'Special Elite', 'Courier New', monospace;
+    font-size: 14.5px;
+  }
+  .style-opt {
+    border: 1px solid #C8BFA6; border-radius: 8px; padding: 6px 12px; font-size: 13px;
+    cursor: pointer; background: #FFFDF4; color: var(--ink); font-family: inherit;
+  }
+  .style-opt.sel { outline: 2px solid #8A5A2E; outline-offset: 1px; }
   .note { margin-bottom: 12px; padding-left: 12px; border-left: 4px solid #ccc; }
   .note-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .chip { color: var(--paper); font-size: 11px; font-weight: 700; border-radius: 10px; padding: 2px 10px; letter-spacing: 0.5px; }
@@ -268,6 +307,12 @@
   }
   /* ---------- mobile ---------- */
   .mobile-toc-toggle { display: none; }
+  .head-btn {
+    display: inline-block; background: rgba(0,0,0,0.18); color: var(--gold);
+    border: 1px solid var(--gold); border-radius: 8px; padding: 6px 14px;
+    font-size: 13px; cursor: pointer; font-family: inherit;
+  }
+  .head-btn:hover { background: rgba(0,0,0,0.35); }
   @media (max-width: 880px) {
     .book { padding: 10px; border-radius: 12px; }
     .pages { min-height: 560px; }
@@ -305,6 +350,7 @@
   <div class="book">
     <button id="frontCover" aria-label="Open the journal">
       <div class="frame">
+        <div id="coverMotif" style="color: var(--gold); line-height:0; margin-bottom:10px; display:none;"></div>
         <div class="c-title">Journal</div>
         <div class="c-years">2026 &middot; 2028</div>
         <div class="c-orn">&#10087; &#10087; &#10087;</div>
@@ -316,7 +362,10 @@
         <div class="title">Journal</div>
         <div class="vol">Volume I &nbsp; 2026-2028</div>
         <div class="rule-orn">&#10087; &#10087; &#10087;</div>
-        <button class="mobile-toc-toggle" id="tocToggle">Contents</button>
+        <div style="margin-top:8px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+          <button class="mobile-toc-toggle" id="tocToggle">Contents</button>
+          <button class="head-btn" id="closeBookBtn">Close book</button>
+        </div>
       </div>
       <div class="pages">
         <!-- LOCK SCREEN -->
@@ -393,8 +442,14 @@
     <div class="hint">Make the book yours. Changes apply right away and stay that way.</div>
     <label class="sec">Cover</label>
     <div class="opt-row" id="coverOpts"></div>
+    <label class="sec">Cover design</label>
+    <div class="opt-row" id="motifOpts"></div>
     <label class="sec">Paper</label>
     <div class="opt-row" id="paperOpts"></div>
+    <label class="sec">Paper style</label>
+    <div class="opt-row" id="styleOpts"></div>
+    <label class="sec">Writing font</label>
+    <div class="opt-row" id="fontOpts"></div>
     <label class="sec">Daily quote</label>
     <div class="check-row"><input type="checkbox" id="qShow"><label for="qShow">Show a quote at the top of each day's page</label></div>
     <div class="check-row"><input type="checkbox" id="qMine"><label for="qMine">Use only my own quotes</label></div>
@@ -433,13 +488,57 @@
     { name: "Burgundy", c: "#572A2A", d: "#3F1E1E" },
     { name: "Forest", c: "#22392C", d: "#14231B" },
     { name: "Navy", c: "#1F2A44", d: "#12182A" },
-    { name: "Chocolate", c: "#3B2A20", d: "#241812" }
+    { name: "Chocolate", c: "#3B2A20", d: "#241812" },
+    { name: "Pink", c: "#C4677D", d: "#A34E63", g: "#FDF6EC" },
+    { name: "Coral", c: "#D0705A", d: "#B25742", g: "#FDF6EC" }
   ];
   var PAPERS = [
     { name: "Cream", p: "#FBF6EA", p2: "#F5EFDF" },
     { name: "Ivory", p: "#FDFCF7", p2: "#F5F3EA" },
-    { name: "Blush", p: "#FAF2ED", p2: "#F3E7DF" }
+    { name: "Blush", p: "#FAF2ED", p2: "#F3E7DF" },
+    { name: "Gray", p: "#EFEDE8", p2: "#E6E3DC" },
+    { name: "Yellow", p: "#FAF3D7", p2: "#F3EABF" }
   ];
+  var MOTIFS = [
+    { id: "none", name: "None" },
+    { id: "leaves", name: "Leaves" },
+    { id: "flower", name: "Flower" },
+    { id: "stars", name: "Stars" },
+    { id: "moon", name: "Moon" }
+  ];
+  function motifSVG(id, w) {
+    var h = Math.round(w * 0.34);
+    var open = '<svg viewBox="0 0 140 48" width="' + w + '" height="' + h + '" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
+    if (id === "leaves") {
+      var leaf = function (x, y, rot) {
+        return '<ellipse cx="' + x + '" cy="' + y + '" rx="8" ry="3.2" transform="rotate(' + rot + " " + x + " " + y + ')"/>';
+      };
+      var branch =
+        '<path d="M70 44 C 50 40, 26 30, 14 10" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>' +
+        leaf(56, 39, -18) + leaf(44, 34, -28) + leaf(33, 28, -38) + leaf(24, 21, -50) + leaf(17, 13, -64);
+      return open + '<g>' + branch + '</g><g transform="translate(140,0) scale(-1,1)">' + branch + "</g></svg>";
+    }
+    if (id === "flower") {
+      var petals = "";
+      for (var a = 0; a < 360; a += 60) {
+        petals += '<ellipse cx="0" cy="-12" rx="4.5" ry="9" transform="rotate(' + a + ')"/>';
+      }
+      return open + '<g transform="translate(70,24)">' + petals + '<circle cx="0" cy="0" r="4.5" opacity="0.85"/></g></svg>';
+    }
+    if (id === "stars") {
+      var star = function (x, y, s) {
+        return '<g transform="translate(' + x + "," + y + ") scale(" + s + ')"><path d="M0 -9 L2.2 -2.2 L9 0 L2.2 2.2 L0 9 L-2.2 2.2 L-9 0 L-2.2 -2.2 Z"/></g>';
+      };
+      return open + star(45, 26, 1.1) + star(70, 16, 1.5) + star(96, 27, 0.9) + "</svg>";
+    }
+    if (id === "moon") {
+      return open +
+        '<g transform="translate(58,24)"><path d="M8 -16 A 17 17 0 1 0 8 16 A 13.5 13.5 0 1 1 8 -16 Z"/></g>' +
+        '<g transform="translate(90,14) scale(0.6)"><path d="M0 -9 L2.2 -2.2 L9 0 L2.2 2.2 L0 9 L-2.2 2.2 L-9 0 L-2.2 -2.2 Z"/></g>' +
+        '<g transform="translate(98,32) scale(0.4)"><path d="M0 -9 L2.2 -2.2 L9 0 L2.2 2.2 L0 9 L-2.2 2.2 L-9 0 L-2.2 -2.2 Z"/></g></svg>';
+    }
+    return "";
+  }
   var QUOTES = [
     { t: "Wherever you go, go with all your heart.", a: "Confucius" },
     { t: "It is not length of life, but depth of life.", a: "Ralph Waldo Emerson" },
@@ -525,7 +624,20 @@
   }
 
   // ---------- design settings (not secret, applied before unlock so the cover shows right) ----------
-  var settings = { cover: "#161616", paper: "#FBF6EA", qShow: true, qMine: false };
+  var STYLES = [
+    { id: "ruled", name: "Ruled" },
+    { id: "margin", name: "Ruled + margin" },
+    { id: "dots", name: "Dotted" },
+    { id: "grid", name: "Grid" },
+    { id: "plain", name: "Plain" }
+  ];
+  var FONTS = [
+    { id: "clean", name: "Clean", fam: "inherit" },
+    { id: "book", name: "Book serif", fam: "Georgia, serif" },
+    { id: "hand", name: "Handwriting", fam: "'Caveat', cursive" },
+    { id: "type", name: "Typewriter", fam: "'Special Elite', 'Courier New', monospace" }
+  ];
+  var settings = { cover: "#161616", paper: "#FBF6EA", qShow: true, qMine: false, paperStyle: "ruled", font: "clean", motif: "leaves" };
   try {
     var ss = rawGet("settings");
     if (ss) settings = Object.assign(settings, JSON.parse(ss));
@@ -536,8 +648,33 @@
     var r = document.documentElement.style;
     r.setProperty("--cover", cv.c);
     r.setProperty("--cover-dark", cv.d);
+    r.setProperty("--gold", cv.g || "#C9A96A");
     r.setProperty("--paper", pp.p);
     r.setProperty("--paper-2", pp.p2);
+    var motifEl = document.getElementById("coverMotif");
+    if (motifEl) {
+      motifEl.innerHTML = settings.motif && settings.motif !== "none" ? motifSVG(settings.motif, 130) : "";
+      motifEl.style.display = motifEl.innerHTML ? "block" : "none";
+    }
+    var right = document.querySelector(".page.right");
+    if (right) {
+      var grad = "linear-gradient(to left, var(--paper) 0%, var(--paper) 92%, #EAE2CE 100%)";
+      if (settings.motif && settings.motif !== "none") {
+        var wm = motifSVG(settings.motif, 420).replace(/currentColor/g, "rgba(90,74,58,0.07)");
+        right.style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent(wm) + '"), ' + grad;
+        right.style.backgroundRepeat = "no-repeat, no-repeat";
+        right.style.backgroundPosition = "center 56%, center";
+        right.style.backgroundSize = "min(72%, 400px) auto, auto";
+      } else {
+        right.style.backgroundImage = grad;
+        right.style.backgroundRepeat = "no-repeat";
+        right.style.backgroundPosition = "center";
+        right.style.backgroundSize = "auto";
+      }
+    }
+    var n = document.getElementById("notesList");
+    if (n) n.className = "notes style-" + (settings.paperStyle || "ruled");
+    document.body.className = "font-" + (settings.font || "clean");
   }
   applySettings();
   function saveSettings() { rawSet("settings", JSON.stringify(settings)); }
@@ -867,6 +1004,7 @@
 
   // ---------- front cover ----------
   var coverBtn = $("frontCover");
+  $("closeBookBtn").onclick = function () { location.reload(); };
   coverBtn.onclick = function () {
     coverBtn.classList.add("open");
     setTimeout(function () { coverBtn.style.display = "none"; }, 950);
@@ -1033,11 +1171,27 @@
       co += '<button class="cover-opt' + (settings.cover === c.c ? " sel" : "") + '" data-cover="' + c.c + '" style="background:' + c.c + '" title="' + c.name + '" aria-label="' + c.name + '"></button>';
     });
     $("coverOpts").innerHTML = co;
+    var mo = "";
+    MOTIFS.forEach(function (m) {
+      var preview = m.id === "none" ? "None" : '<span style="display:inline-block; vertical-align:middle;">' + motifSVG(m.id, 54) + "</span>";
+      mo += '<button class="style-opt' + (settings.motif === m.id ? " sel" : "") + '" data-motif="' + m.id + '" title="' + m.name + '" aria-label="' + m.name + '">' + preview + "</button>";
+    });
+    $("motifOpts").innerHTML = mo;
     var po = "";
     PAPERS.forEach(function (p) {
       po += '<button class="paper-opt' + (settings.paper === p.p ? " sel" : "") + '" data-paper="' + p.p + '" style="background:' + p.p + '" title="' + p.name + '" aria-label="' + p.name + '"></button>';
     });
     $("paperOpts").innerHTML = po;
+    var so = "";
+    STYLES.forEach(function (s) {
+      so += '<button class="style-opt' + (settings.paperStyle === s.id ? " sel" : "") + '" data-style="' + s.id + '">' + s.name + "</button>";
+    });
+    $("styleOpts").innerHTML = so;
+    var fo = "";
+    FONTS.forEach(function (f) {
+      fo += '<button class="style-opt' + (settings.font === f.id ? " sel" : "") + '" data-font="' + f.id + '" style="font-family:' + f.fam + '">' + f.name + "</button>";
+    });
+    $("fontOpts").innerHTML = fo;
     $("qShow").checked = !!settings.qShow;
     $("qMine").checked = !!settings.qMine;
   }
@@ -1053,6 +1207,25 @@
   $("paperOpts").onclick = function (e) {
     if (e.target.dataset.paper) {
       settings.paper = e.target.dataset.paper;
+      saveSettings(); applySettings(); renderDesignModal();
+    }
+  };
+  $("motifOpts").onclick = function (e) {
+    var btn = e.target.closest ? e.target.closest("[data-motif]") : null;
+    if (btn) {
+      settings.motif = btn.dataset.motif;
+      saveSettings(); applySettings(); renderDesignModal();
+    }
+  };
+  $("styleOpts").onclick = function (e) {
+    if (e.target.dataset.style) {
+      settings.paperStyle = e.target.dataset.style;
+      saveSettings(); applySettings(); renderDesignModal();
+    }
+  };
+  $("fontOpts").onclick = function (e) {
+    if (e.target.dataset.font) {
+      settings.font = e.target.dataset.font;
       saveSettings(); applySettings(); renderDesignModal();
     }
   };
