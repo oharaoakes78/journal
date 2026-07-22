@@ -231,6 +231,41 @@
     font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit;
   }
   .save-msg { font-size: 13px; color: #A85B5B; }
+  /* ---------- daily quote ---------- */
+  .day-quote {
+    text-align: center; font-family: Georgia, serif; font-style: italic;
+    font-size: 14px; color: #7A7361; margin: 6px 18px 2px; line-height: 1.5;
+  }
+  .day-quote .qa { font-style: normal; font-size: 12px; color: var(--faded); letter-spacing: 1px; display: block; margin-top: 2px; }
+  /* ---------- design & quotes panels ---------- */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 40;
+    display: none; align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: var(--paper); border-radius: 12px; padding: 18px;
+    width: 100%; max-width: 520px; max-height: 86vh; overflow-y: auto;
+  }
+  .modal h3 { font-family: Georgia, serif; margin: 0 0 6px; font-size: 19px; color: var(--ink); }
+  .modal .hint { font-size: 13px; color: var(--faded); margin-bottom: 10px; line-height: 1.5; }
+  .modal label.sec { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--faded); display: block; margin-top: 8px; }
+  .opt-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+  .cover-opt {
+    width: 64px; height: 44px; border-radius: 8px; cursor: pointer; border: 2px solid transparent;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.15);
+  }
+  .cover-opt.sel { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .paper-opt { width: 64px; height: 44px; border-radius: 8px; cursor: pointer; border: 1px solid #C8BFA6; }
+  .paper-opt.sel { outline: 2px solid #8A5A2E; outline-offset: 2px; }
+  .check-row { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 8px 0; color: var(--ink); }
+  .q-item { border-bottom: 1px dotted var(--rule); padding: 8px 2px; font-size: 14px; display: flex; gap: 8px; align-items: flex-start; color: var(--ink); }
+  .q-item .qt { flex: 1; font-style: italic; }
+  .modal input[type=text] {
+    width: 100%; border: 1px solid #CBC2A8; border-radius: 6px; padding: 8px;
+    font-size: 14px; background: #FFFDF4; color: var(--ink); margin-bottom: 8px;
+    box-sizing: border-box; font-family: inherit;
+  }
   /* ---------- mobile ---------- */
   .mobile-toc-toggle { display: none; }
   @media (max-width: 880px) {
@@ -312,6 +347,8 @@
             <button class="btn-quiet" id="exportTextBtn">Save as text</button>
             <button class="btn-quiet" id="importBtn">Restore backup</button>
             <button class="btn-quiet" id="changePwBtn">Change password</button>
+            <button class="btn-quiet" id="designBtn">Design</button>
+            <button class="btn-quiet" id="quotesBtn">Quotes</button>
             <input type="file" id="importFile" accept=".json" style="display:none">
           </div>
         </div>
@@ -328,6 +365,7 @@
           </div>
           <button class="today-link" id="todayBtn" style="display:none">back to today</button>
           <div class="head-rule"></div>
+          <div class="day-quote" id="dayQuote" style="display:none"></div>
           <div class="notes" id="notesList"></div>
           <div class="composer">
             <div class="topic-row" id="topicRow"></div>
@@ -349,6 +387,35 @@
   </div>
 </div>
 
+<div class="modal-bg" id="designModal">
+  <div class="modal">
+    <h3>Design</h3>
+    <div class="hint">Make the book yours. Changes apply right away and stay that way.</div>
+    <label class="sec">Cover</label>
+    <div class="opt-row" id="coverOpts"></div>
+    <label class="sec">Paper</label>
+    <div class="opt-row" id="paperOpts"></div>
+    <label class="sec">Daily quote</label>
+    <div class="check-row"><input type="checkbox" id="qShow"><label for="qShow">Show a quote at the top of each day's page</label></div>
+    <div class="check-row"><input type="checkbox" id="qMine"><label for="qMine">Use only my own quotes</label></div>
+    <button class="btn-quiet" id="designClose">Close</button>
+  </div>
+</div>
+
+<div class="modal-bg" id="quotesModal">
+  <div class="modal">
+    <h3>My quotes</h3>
+    <div class="hint">Add sayings you love and they will join the daily rotation. The journal also carries a small built-in set of classics. Each day always shows the same quote, so flipping back feels consistent.</div>
+    <div id="qList"></div>
+    <input type="text" id="qText" placeholder="The quote">
+    <input type="text" id="qAuthor" placeholder="Who said it (optional)">
+    <div style="display:flex; gap:8px;">
+      <button class="btn-solid" id="qAdd">Add quote</button>
+      <button class="btn-quiet" id="quotesClose">Close</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function () {
   var NS = "journal-2026-2028";
@@ -360,6 +427,36 @@
     { name: "Ideas", color: "#C99A2E" },
     { name: "Things to do", color: "#D96A93" },
     { name: "Business", color: "#E08434" }
+  ];
+  var COVERS = [
+    { name: "Black", c: "#161616", d: "#000000" },
+    { name: "Burgundy", c: "#572A2A", d: "#3F1E1E" },
+    { name: "Forest", c: "#22392C", d: "#14231B" },
+    { name: "Navy", c: "#1F2A44", d: "#12182A" },
+    { name: "Chocolate", c: "#3B2A20", d: "#241812" }
+  ];
+  var PAPERS = [
+    { name: "Cream", p: "#FBF6EA", p2: "#F5EFDF" },
+    { name: "Ivory", p: "#FDFCF7", p2: "#F5F3EA" },
+    { name: "Blush", p: "#FAF2ED", p2: "#F3E7DF" }
+  ];
+  var QUOTES = [
+    { t: "Wherever you go, go with all your heart.", a: "Confucius" },
+    { t: "It is not length of life, but depth of life.", a: "Ralph Waldo Emerson" },
+    { t: "Write it on your heart that every day is the best day in the year.", a: "Ralph Waldo Emerson" },
+    { t: "Well begun is half done.", a: "Aristotle" },
+    { t: "Happiness depends upon ourselves.", a: "Aristotle" },
+    { t: "The journey of a thousand miles begins with a single step.", a: "Lao Tzu" },
+    { t: "Fall seven times, stand up eight.", a: "Japanese proverb" },
+    { t: "Little by little, one travels far.", a: "Spanish proverb" },
+    { t: "No act of kindness, no matter how small, is ever wasted.", a: "Aesop" },
+    { t: "Do what you can, with what you have, where you are.", a: "Theodore Roosevelt" },
+    { t: "Lost time is never found again.", a: "Benjamin Franklin" },
+    { t: "Energy and persistence conquer all things.", a: "Benjamin Franklin" },
+    { t: "Act as if what you do makes a difference. It does.", a: "William James" },
+    { t: "Begin at once to live, and count each separate day as a separate life.", a: "Seneca" },
+    { t: "He who has a why to live can bear almost any how.", a: "Friedrich Nietzsche" },
+    { t: "Patience is bitter, but its fruit is sweet.", a: "Jean-Jacques Rousseau" }
   ];
 
   var $ = function (id) { return document.getElementById(id); };
@@ -427,8 +524,27 @@
     return JSON.parse(new TextDecoder().decode(pt));
   }
 
+  // ---------- design settings (not secret, applied before unlock so the cover shows right) ----------
+  var settings = { cover: "#161616", paper: "#FBF6EA", qShow: true, qMine: false };
+  try {
+    var ss = rawGet("settings");
+    if (ss) settings = Object.assign(settings, JSON.parse(ss));
+  } catch (e) {}
+  function applySettings() {
+    var cv = COVERS.filter(function (x) { return x.c === settings.cover; })[0] || COVERS[0];
+    var pp = PAPERS.filter(function (x) { return x.p === settings.paper; })[0] || PAPERS[0];
+    var r = document.documentElement.style;
+    r.setProperty("--cover", cv.c);
+    r.setProperty("--cover-dark", cv.d);
+    r.setProperty("--paper", pp.p);
+    r.setProperty("--paper-2", pp.p2);
+  }
+  applySettings();
+  function saveSettings() { rawSet("settings", JSON.stringify(settings)); }
+
   // ---------- state ----------
   var days = {};
+  var myQuotes = [];
   var topics = JSON.parse(JSON.stringify(DEFAULT_TOPICS));
   var current = todayStr();
   var activeTopic = topics[0].name;
@@ -497,9 +613,29 @@
     if (plainMode) { rawSet("topics", JSON.stringify(topics)); return; }
     encObj(cryptoKey, topics).then(function (raw) { rawSet("vaultTopics", raw); }).catch(function () {});
   }
+  function persistQuotes() {
+    if (plainMode) { rawSet("quotes", JSON.stringify(myQuotes)); return; }
+    encObj(cryptoKey, myQuotes).then(function (raw) { rawSet("vaultQuotes", raw); }).catch(function () {});
+  }
+
+  function dateHash(s) {
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return h;
+  }
+  function renderQuote() {
+    var el = $("dayQuote");
+    if (!settings.qShow) { el.style.display = "none"; return; }
+    var pool = (settings.qMine && myQuotes.length) ? myQuotes : QUOTES.concat(myQuotes);
+    if (!pool.length) { el.style.display = "none"; return; }
+    var q = pool[dateHash(current) % pool.length];
+    el.innerHTML = "&ldquo;" + esc(q.t) + "&rdquo;" + (q.a ? '<span class="qa">' + esc(q.a) + "</span>" : "");
+    el.style.display = "block";
+  }
 
   // ---------- rendering ----------
   function renderDay() {
+    renderQuote();
     $("dayDate").textContent = pretty(current);
     var isToday = current === todayStr();
     $("dayTag").textContent = isToday ? "Today" : "";
@@ -650,9 +786,12 @@
         var legacy = gatherLegacyPlain();
         if (legacy.days) days = legacy.days;
         if (legacy.topics) topics = legacy.topics;
+        try { var lq = rawGet("quotes"); if (lq) myQuotes = JSON.parse(lq); } catch (e2) {}
         syncTopics();
         rawSet("vaultDays", await encObj(key, days));
         rawSet("vaultTopics", await encObj(key, topics));
+        rawSet("vaultQuotes", await encObj(key, myQuotes));
+        rawDel("quotes");
         clearLegacyPlain();
         hideLock();
       } catch (e) {
@@ -667,9 +806,10 @@
         var key2 = await deriveKey(p1, lock.salt);
         await decObj(key2, lock.check); // throws if wrong password
         cryptoKey = key2;
-        var vd = rawGet("vaultDays"), vt = rawGet("vaultTopics");
+        var vd = rawGet("vaultDays"), vt = rawGet("vaultTopics"), vq = rawGet("vaultQuotes");
         days = vd ? await decObj(key2, vd) : {};
         topics = vt ? await decObj(key2, vt) : JSON.parse(JSON.stringify(DEFAULT_TOPICS));
+        myQuotes = vq ? await decObj(key2, vq) : [];
         syncTopics();
         persistTopics();
         hideLock();
@@ -694,6 +834,7 @@
         cryptoKey = newKey;
         rawSet("vaultDays", await encObj(newKey, days));
         rawSet("vaultTopics", await encObj(newKey, topics));
+        rawSet("vaultQuotes", await encObj(newKey, myQuotes));
         hideLock();
       } catch (e) {
         $("lockErr").textContent = "Current password is not right.";
@@ -713,8 +854,8 @@
     if (!sure) return;
     var really = confirm("Last check: this permanently erases the locked entries on this computer. Continue?");
     if (!really) return;
-    rawDel("lock"); rawDel("vaultDays"); rawDel("vaultTopics");
-    days = {}; topics = JSON.parse(JSON.stringify(DEFAULT_TOPICS));
+    rawDel("lock"); rawDel("vaultDays"); rawDel("vaultTopics"); rawDel("vaultQuotes");
+    days = {}; topics = JSON.parse(JSON.stringify(DEFAULT_TOPICS)); myQuotes = [];
     setLockUI("create");
   };
 
@@ -741,6 +882,7 @@
       var legacy = gatherLegacyPlain();
       if (legacy.days) days = legacy.days;
       if (legacy.topics) topics = legacy.topics;
+      try { var lq2 = rawGet("quotes"); if (lq2) myQuotes = JSON.parse(lq2); } catch (e3) {}
       syncTopics();
       hideLock();
       return;
@@ -882,6 +1024,71 @@
     };
     reader.readAsText(f);
     e.target.value = "";
+  };
+
+  // ---------- design panel ----------
+  function renderDesignModal() {
+    var co = "";
+    COVERS.forEach(function (c) {
+      co += '<button class="cover-opt' + (settings.cover === c.c ? " sel" : "") + '" data-cover="' + c.c + '" style="background:' + c.c + '" title="' + c.name + '" aria-label="' + c.name + '"></button>';
+    });
+    $("coverOpts").innerHTML = co;
+    var po = "";
+    PAPERS.forEach(function (p) {
+      po += '<button class="paper-opt' + (settings.paper === p.p ? " sel" : "") + '" data-paper="' + p.p + '" style="background:' + p.p + '" title="' + p.name + '" aria-label="' + p.name + '"></button>';
+    });
+    $("paperOpts").innerHTML = po;
+    $("qShow").checked = !!settings.qShow;
+    $("qMine").checked = !!settings.qMine;
+  }
+  $("designBtn").onclick = function () { renderDesignModal(); $("designModal").classList.add("show"); };
+  $("designClose").onclick = function () { $("designModal").classList.remove("show"); };
+  $("designModal").onclick = function (e) { if (e.target === this) this.classList.remove("show"); };
+  $("coverOpts").onclick = function (e) {
+    if (e.target.dataset.cover) {
+      settings.cover = e.target.dataset.cover;
+      saveSettings(); applySettings(); renderDesignModal();
+    }
+  };
+  $("paperOpts").onclick = function (e) {
+    if (e.target.dataset.paper) {
+      settings.paper = e.target.dataset.paper;
+      saveSettings(); applySettings(); renderDesignModal();
+    }
+  };
+  $("qShow").onchange = function () { settings.qShow = this.checked; saveSettings(); renderQuote(); };
+  $("qMine").onchange = function () { settings.qMine = this.checked; saveSettings(); renderQuote(); };
+
+  // ---------- quotes panel ----------
+  function renderQList() {
+    if (!myQuotes.length) {
+      $("qList").innerHTML = '<div class="hint" style="font-style:italic">No quotes of your own yet.</div>';
+      return;
+    }
+    var html = "";
+    myQuotes.forEach(function (q, i) {
+      html += '<div class="q-item"><span class="qt">&ldquo;' + esc(q.t) + '&rdquo;' + (q.a ? " &nbsp;&ndash; " + esc(q.a) : "") + '</span>' +
+        '<button class="link-btn danger" data-qdel="' + i + '">delete</button></div>';
+    });
+    $("qList").innerHTML = html;
+  }
+  $("quotesBtn").onclick = function () { renderQList(); $("quotesModal").classList.add("show"); };
+  $("quotesClose").onclick = function () { $("quotesModal").classList.remove("show"); };
+  $("quotesModal").onclick = function (e) { if (e.target === this) this.classList.remove("show"); };
+  $("qAdd").onclick = function () {
+    var t = $("qText").value.trim();
+    if (!t) return;
+    myQuotes.push({ t: t, a: $("qAuthor").value.trim() });
+    persistQuotes();
+    $("qText").value = ""; $("qAuthor").value = "";
+    renderQList(); renderQuote();
+  };
+  $("qList").onclick = function (e) {
+    if (e.target.dataset.qdel !== undefined) {
+      myQuotes.splice(Number(e.target.dataset.qdel), 1);
+      persistQuotes();
+      renderQList(); renderQuote();
+    }
   };
 
   // ---------- mobile contents toggle ----------
