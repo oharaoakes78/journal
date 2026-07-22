@@ -377,10 +377,15 @@
             <input type="password" id="pw1" placeholder="Password" autocomplete="off">
             <input type="password" id="pw2" placeholder="Type it again" autocomplete="off" style="display:none">
             <input type="password" id="pw3" placeholder="" autocomplete="off" style="display:none">
+            <input type="text" id="hintInput" placeholder="Password hint, optional" autocomplete="off" style="display:none">
             <button class="lock-btn" id="lockBtn">Unlock</button>
             <div class="lock-err" id="lockErr"></div>
             <div class="lock-foot">
+              <button class="link-btn" id="hintLink" style="display:none">show my hint</button>
+              <div id="hintText" style="font-size:13.5px; color:#7A7361; margin-top:6px; font-style:italic;"></div>
               <button class="link-btn" id="forgotLink" style="display:none">I forgot my password</button>
+              <button class="link-btn" id="eraseLink" style="display:none">I have no code. Erase and start fresh</button>
+              <button class="link-btn" id="backToUnlock" style="display:none">back</button>
               <button class="link-btn" id="cancelChangeLink" style="display:none">cancel</button>
             </div>
           </div>
@@ -396,6 +401,7 @@
             <button class="btn-quiet" id="exportTextBtn">Save as text</button>
             <button class="btn-quiet" id="importBtn">Restore backup</button>
             <button class="btn-quiet" id="changePwBtn">Change password</button>
+            <button class="btn-quiet" id="newRecBtn">New recovery code</button>
             <button class="btn-quiet" id="designBtn">Design</button>
             <button class="btn-quiet" id="quotesBtn">Quotes</button>
             <input type="file" id="importFile" accept=".json" style="display:none">
@@ -432,6 +438,18 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="recoveryModal">
+  <div class="modal">
+    <h3>Your recovery code</h3>
+    <div class="hint">If you ever forget your password, this code is the only way back into your journal without losing your entries. Save it somewhere safe OUTSIDE this app: a note in your Google Drive, or written on paper. It will not be shown again.</div>
+    <div id="recCode" style="font-family:'Courier New',monospace; font-size:19px; letter-spacing:2px; text-align:center; background:var(--paper-2); border-radius:8px; padding:14px; margin:10px 0; user-select:all; color:var(--ink);"></div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn-solid" id="recCopy">Copy code</button>
+      <button class="btn-quiet" id="recDone">I saved it. Close.</button>
     </div>
   </div>
 </div>
@@ -607,8 +625,34 @@
     var mat = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
     return crypto.subtle.deriveKey(
       { name: "PBKDF2", salt: b64ToBuf(saltB64), iterations: 200000, hash: "SHA-256" },
-      mat, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
+      mat, { name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]
     );
+  }
+  async function exportKeyB64(key) {
+    return bufToB64(await crypto.subtle.exportKey("raw", key));
+  }
+  async function importKeyB64(b64) {
+    return crypto.subtle.importKey("raw", b64ToBuf(b64), { name: "AES-GCM" }, true, ["encrypt", "decrypt"]);
+  }
+  function makeRecoveryCode() {
+    var alpha = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    var arr = new Uint8Array(16);
+    crypto.getRandomValues(arr);
+    var out = "";
+    for (var i = 0; i < 16; i++) {
+      out += alpha[arr[i] % alpha.length];
+      if (i % 4 === 3 && i < 15) out += "-";
+    }
+    return out;
+  }
+  function normCode(s) { return s.toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+  async function createRecoveryFor(key) {
+    var code = makeRecoveryCode();
+    var rSalt = randB64(16);
+    var rKey = await deriveKey(normCode(code), rSalt);
+    var wrap = await encObj(rKey, { k: await exportKeyB64(key) });
+    rawSet("recovery", JSON.stringify({ rSalt: rSalt, wrap: wrap }));
+    return code;
   }
   async function encObj(key, obj) {
     var iv = new Uint8Array(12);
@@ -845,39 +889,69 @@
   function renderAll() { renderDay(); renderTopics(); renderToc(); }
 
   // ---------- lock screen ----------
-  var lockMode = "unlock"; // unlock | create | change
+  var lockMode = "unlock"; // unlock | create | change | recover | resetpw
+  var recoveredKey = null;
 
   function setLockUI(mode) {
     lockMode = mode;
     $("lockErr").textContent = "";
-    $("pw1").value = ""; $("pw2").value = ""; $("pw3").value = "";
-    $("pw2").style.display = "none"; $("pw3").style.display = "none";
+    $("pw1").value = ""; $("pw2").value = ""; $("pw3").value = ""; $("hintInput").value = "";
+    $("pw1").style.display = "block";
+    $("pw1").type = mode === "recover" ? "text" : "password";
+    $("pw2").style.display = "none"; $("pw3").style.display = "none"; $("hintInput").style.display = "none";
     $("forgotLink").style.display = "none"; $("cancelChangeLink").style.display = "none";
+    $("eraseLink").style.display = "none"; $("backToUnlock").style.display = "none";
+    $("hintLink").style.display = "none"; $("hintText").textContent = "";
     if (mode === "create") {
       $("lockTitle").textContent = "Set a password";
-      $("lockMsg").textContent = "This password will lock your journal. Everything you write is scrambled with it, so only someone with the password can read your entries. There is no way to recover it if you forget it, so pick something you will remember.";
+      $("lockMsg").textContent = "This password will lock your journal. Everything you write is scrambled with it, so only someone with the password can read your entries. You can also add a hint to jog your memory later. Do not make the hint the password itself, since anyone who opens the app can see it.";
       $("pw1").placeholder = "Choose a password";
       $("pw2").placeholder = "Type it again";
       $("pw2").style.display = "block";
+      $("hintInput").style.display = "block";
       $("lockBtn").textContent = "Set password and open";
     } else if (mode === "change") {
       $("lockTitle").textContent = "Change password";
-      $("lockMsg").textContent = "Enter your current password, then the new one.";
+      $("lockMsg").textContent = "Enter your current password, then the new one. You will get a fresh recovery code afterward, and the old one stops working.";
       $("pw1").placeholder = "Current password";
       $("pw2").placeholder = "New password";
       $("pw3").placeholder = "New password again";
       $("pw2").style.display = "block"; $("pw3").style.display = "block";
+      $("hintInput").style.display = "block";
+      $("hintInput").placeholder = "New hint, optional";
       $("lockBtn").textContent = "Change password";
       $("cancelChangeLink").style.display = "inline";
+    } else if (mode === "recover") {
+      $("lockTitle").textContent = "Use your recovery code";
+      $("lockMsg").textContent = "Type the recovery code you saved when you set up the journal. Dashes and small letters are fine.";
+      $("pw1").placeholder = "XXXX-XXXX-XXXX-XXXX";
+      $("lockBtn").textContent = "Use recovery code";
+      $("backToUnlock").style.display = "inline";
+      $("eraseLink").style.display = "inline";
+    } else if (mode === "resetpw") {
+      $("lockTitle").textContent = "Set a new password";
+      $("lockMsg").textContent = "Your code worked and your entries are safe. Choose a new password.";
+      $("pw1").style.display = "none";
+      $("pw2").placeholder = "New password";
+      $("pw3").placeholder = "New password again";
+      $("pw2").style.display = "block"; $("pw3").style.display = "block";
+      $("hintInput").style.display = "block";
+      $("hintInput").placeholder = "New hint, optional";
+      $("lockBtn").textContent = "Set new password";
     } else {
       $("lockTitle").textContent = "This journal is locked";
       $("lockMsg").textContent = "Enter your password to open it.";
       $("pw1").placeholder = "Password";
       $("lockBtn").textContent = "Unlock";
       $("forgotLink").style.display = "inline";
+      var h = rawGet("hint");
+      if (h) $("hintLink").style.display = "inline";
     }
     $("lockOverlay").style.display = "flex";
-    setTimeout(function () { $("pw1").focus(); }, 50);
+    setTimeout(function () {
+      var first = mode === "resetpw" ? $("pw2") : $("pw1");
+      first.focus();
+    }, 50);
   }
 
   function hideLock() {
@@ -930,7 +1004,11 @@
         rawSet("vaultQuotes", await encObj(key, myQuotes));
         rawDel("quotes");
         clearLegacyPlain();
+        var hint = $("hintInput").value.trim();
+        if (hint) rawSet("hint", hint);
+        var code = await createRecoveryFor(key);
         hideLock();
+        openRecoveryModal(code);
       } catch (e) {
         $("lockErr").textContent = "Something went wrong setting the password. Try again.";
       }
@@ -950,9 +1028,59 @@
         syncTopics();
         persistTopics();
         hideLock();
+        if (!rawGet("recovery")) {
+          var code0 = await createRecoveryFor(key2);
+          openRecoveryModal(code0, "Your journal now has a recovery code, a new safety feature. ");
+        }
       } catch (e) {
         $("lockErr").textContent = "Wrong password. Try again.";
         $("pw1").value = ""; $("pw1").focus();
+      }
+      return;
+    }
+
+    if (lockMode === "recover") {
+      try {
+        var rec = JSON.parse(rawGet("recovery"));
+        if (!rec) throw new Error("none");
+        var rKey = await deriveKey(normCode(p1), rec.rSalt);
+        var wrapObj = await decObj(rKey, rec.wrap);
+        var candidate = await importKeyB64(wrapObj.k);
+        var lockR = JSON.parse(rawGet("lock"));
+        await decObj(candidate, lockR.check); // confirm this key really opens the journal
+        recoveredKey = candidate;
+        setLockUI("resetpw");
+      } catch (e) {
+        $("lockErr").textContent = "That code is not right. Check it letter by letter.";
+        $("pw1").value = ""; $("pw1").focus();
+      }
+      return;
+    }
+
+    if (lockMode === "resetpw") {
+      if (p2.length < 4) { $("lockErr").textContent = "New password needs at least 4 characters."; return; }
+      if (p2 !== p3) { $("lockErr").textContent = "The two new passwords do not match."; return; }
+      try {
+        var vdR = rawGet("vaultDays"), vtR = rawGet("vaultTopics"), vqR = rawGet("vaultQuotes");
+        days = vdR ? await decObj(recoveredKey, vdR) : {};
+        topics = vtR ? await decObj(recoveredKey, vtR) : JSON.parse(JSON.stringify(DEFAULT_TOPICS));
+        myQuotes = vqR ? await decObj(recoveredKey, vqR) : [];
+        var saltN = randB64(16);
+        var keyN = await deriveKey(p2, saltN);
+        rawSet("lock", JSON.stringify({ salt: saltN, check: await encObj(keyN, { ok: "journal" }) }));
+        cryptoKey = keyN;
+        rawSet("vaultDays", await encObj(keyN, days));
+        rawSet("vaultTopics", await encObj(keyN, topics));
+        rawSet("vaultQuotes", await encObj(keyN, myQuotes));
+        var hintN = $("hintInput").value.trim();
+        if (hintN) rawSet("hint", hintN); else rawDel("hint");
+        recoveredKey = null;
+        syncTopics();
+        var codeN = await createRecoveryFor(keyN);
+        hideLock();
+        openRecoveryModal(codeN, "Here is your NEW recovery code. The old one no longer works. ");
+      } catch (e) {
+        $("lockErr").textContent = "Something went wrong. Try again.";
       }
       return;
     }
@@ -972,7 +1100,11 @@
         rawSet("vaultDays", await encObj(newKey, days));
         rawSet("vaultTopics", await encObj(newKey, topics));
         rawSet("vaultQuotes", await encObj(newKey, myQuotes));
+        var hintC = $("hintInput").value.trim();
+        if (hintC) rawSet("hint", hintC);
+        var codeC = await createRecoveryFor(newKey);
         hideLock();
+        openRecoveryModal(codeC, "Here is your NEW recovery code. The old one no longer works. ");
       } catch (e) {
         $("lockErr").textContent = "Current password is not right.";
         $("pw1").value = ""; $("pw1").focus();
@@ -982,18 +1114,58 @@
   }
 
   $("lockBtn").onclick = handleLockSubmit;
-  ["pw1", "pw2", "pw3"].forEach(function (id) {
+  ["pw1", "pw2", "pw3", "hintInput"].forEach(function (id) {
     $(id).addEventListener("keydown", function (e) { if (e.key === "Enter") handleLockSubmit(); });
   });
 
-  $("forgotLink").onclick = function () {
-    var sure = confirm("Without the password, your entries cannot be unscrambled. Starting fresh will ERASE everything saved in this journal on this computer. If you have a backup file, you can restore it after setting a new password.\n\nErase and start fresh?");
+  function eraseAll() {
+    var sure = confirm("Without the password or recovery code, your entries cannot be unscrambled. Starting fresh will ERASE everything saved in this journal on this device. If you have a backup, you can restore it after setting a new password.\n\nErase and start fresh?");
     if (!sure) return;
-    var really = confirm("Last check: this permanently erases the locked entries on this computer. Continue?");
+    var really = confirm("Last check: this permanently erases the locked entries on this device. Continue?");
     if (!really) return;
-    rawDel("lock"); rawDel("vaultDays"); rawDel("vaultTopics"); rawDel("vaultQuotes");
+    rawDel("lock"); rawDel("vaultDays"); rawDel("vaultTopics"); rawDel("vaultQuotes"); rawDel("recovery"); rawDel("hint");
     days = {}; topics = JSON.parse(JSON.stringify(DEFAULT_TOPICS)); myQuotes = [];
     setLockUI("create");
+  }
+
+  $("forgotLink").onclick = function () {
+    if (rawGet("recovery")) setLockUI("recover");
+    else eraseAll();
+  };
+  $("eraseLink").onclick = eraseAll;
+  $("backToUnlock").onclick = function () { setLockUI("unlock"); };
+  $("hintLink").onclick = function () {
+    var h = rawGet("hint");
+    $("hintText").textContent = h ? "Your hint: " + h : "";
+    this.style.display = "none";
+  };
+
+  // ---------- recovery code modal ----------
+  var lastRecCode = "";
+  function openRecoveryModal(code, prefix) {
+    lastRecCode = code;
+    $("recCode").textContent = code;
+    var base = "If you ever forget your password, this code is the only way back into your journal without losing your entries. Save it somewhere safe OUTSIDE this app: a note in your Google Drive, or written on paper. It will not be shown again.";
+    $("recoveryModal").querySelector(".hint").textContent = (prefix || "") + base;
+    $("recoveryModal").classList.add("show");
+  }
+  $("recCopy").onclick = function () {
+    var btn = this;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lastRecCode).then(function () {
+        btn.textContent = "Copied!";
+        setTimeout(function () { btn.textContent = "Copy code"; }, 2000);
+      }).catch(function () {});
+    }
+  };
+  $("recDone").onclick = function () { $("recoveryModal").classList.remove("show"); };
+
+  $("newRecBtn").onclick = async function () {
+    if (plainMode || !cryptoKey) return;
+    try {
+      var code = await createRecoveryFor(cryptoKey);
+      openRecoveryModal(code, "Here is your NEW recovery code. Any older code no longer works. ");
+    } catch (e) {}
   };
 
   $("cancelChangeLink").onclick = function () { hideLock(); };
